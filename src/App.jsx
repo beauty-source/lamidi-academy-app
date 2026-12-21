@@ -107,13 +107,7 @@ function Login() {
     <div className="app login">
       <Top />
       <div className="stack rise" style={{ gap: 20, paddingTop: 20 }}>
-        <div style={{ height: 300, borderRadius: 28, background: '#161616 url(https://vz-ef0ada87-ac7.b-cdn.net/5ff08db5-8e01-4411-a151-276ccc46ec5e/thumbnail.jpg) center 25%/cover', position: 'relative', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.75))' }} />
-          <div style={{ position: 'absolute', left: 20, right: 20, bottom: 18, color: '#fff' }}>
-            <div className="eyebrow" style={{ color: '#ddd' }}>Willkommen</div>
-            <div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1 }}>Deine Online-Academy</div>
-          </div>
-        </div>
+        <Intro />
         {!sent ? (
           <form className="stack" onSubmit={send}>
             <p>Gib die E-Mail-Adresse ein, mit der du deine Schulung gekauft hast. Wir schicken dir einen Anmelde-Link, ganz ohne Passwort.</p>
@@ -215,6 +209,24 @@ function Ring({ pct, size = 58, dark }) {
 }
 const pctOf = (c, data) => { const all = allChapters(c); const d = data.progress[c.id] || new Set(); return all.filter(x => d.has(x.title)).length / all.length }
 
+function Intro({ greeting, children }) {
+  return (
+    <div className="intro rise">
+      <div className="stack" style={{ gap: 14 }}>
+        <div className="eyebrow">{greeting || 'Beauty als Beruf'}</div>
+        <h1>Werde Teil der <em>Lamidi Beauty Academy</em> und starte deine Karriere mit Aquafacial &amp; Microneedling.</h1>
+        <p className="quote">„Deine Träume verdienen es, <b>Realität zu werden</b>. Ich bin hier, um dich Schritt für Schritt auf deinem Weg zu unterstützen.“</p>
+        <div className="who">
+          <img src="/img/patricia.jpg" alt="Patricia Lamidi" />
+          <div><div style={{ fontWeight: 900 }}>Patricia Lamidi</div><div className="muted" style={{ fontSize: 14 }}>Inhaberin der Lamidi Beauty Academy</div></div>
+        </div>
+        {children}
+      </div>
+      <img className="photo" src="/img/academy-gruppe.jpg" alt="Absolventinnen der Lamidi Beauty Academy mit Zertifikat" />
+    </div>
+  )
+}
+
 function Home({ data, go, user }) {
   const h = new Date().getHours()
   const hello = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'
@@ -222,14 +234,7 @@ function Home({ data, go, user }) {
   const doneCount = Object.values(data.progress).reduce((a, s) => a + s.size, 0)
   return (
     <div className="stack" style={{ gap: 18 }}>
-      <div className="rise hero" style={{ height: 380, borderRadius: 30, background: '#161616 url(https://vz-ef0ada87-ac7.b-cdn.net/5ff08db5-8e01-4411-a151-276ccc46ec5e/thumbnail.jpg) center 22%/cover', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.8))' }} />
-        <span style={{ position: 'absolute', left: 16, top: 16, fontSize: 10, fontWeight: 900, letterSpacing: 2.5, padding: '7px 11px', borderRadius: 999, background: 'rgba(255,255,255,.92)' }}>LAMIDI BEAUTY ACADEMY</span>
-        <div style={{ position: 'absolute', left: 20, right: 20, bottom: 20, color: '#fff' }} className="stack">
-          <div style={{ fontSize: 32, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1 }}>{hello}{name}</div>
-          <div style={{ fontSize: 15, opacity: .85 }}>Bereit für dein nächstes Kapitel?</div>
-        </div>
-      </div>
+      <Intro greeting={`${hello}${name}`} />
       <div className="grid2 rise">
         <div className="gray"><div style={{ fontSize: 28, fontWeight: 900 }}>{doneCount}</div><div className="muted" style={{ fontSize: 13, fontWeight: 700 }}>Kapitel geschafft</div></div>
         <button className="gray press" onClick={() => go('/praxis')} style={{ border: 0, textAlign: 'left' }}>

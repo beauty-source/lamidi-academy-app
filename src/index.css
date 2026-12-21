@@ -99,3 +99,16 @@ table.plan { width: 100%; border-collapse: collapse; font-size: 13.5px; } table.
   .hero { height: 480px !important; }
 }
 @media (min-width: 760px) { .app.login { max-width: 640px; } }
+
+/* Start-Hero im Stil der alten Academy */
+.intro{display:grid;gap:18px;background:#ece9e4;border-radius:30px;padding:24px 20px 22px;overflow:hidden}
+.intro .eyebrow{letter-spacing:2px}
+.intro h1{font-size:34px;line-height:1.08;letter-spacing:-1px;margin:6px 0 0}
+.intro h1 em{font-style:normal;color:#6f6a64}
+.intro .photo{border-radius:22px;width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.intro .quote{font-style:italic;font-size:16px;line-height:1.55;color:#3a3734;margin:0}
+.intro .quote b{font-style:italic}
+.intro .who{display:flex;gap:12px;align-items:center}
+.intro .who img{width:52px;height:52px;border-radius:50%;object-fit:cover}
+@media (min-width:1100px){.intro{grid-template-columns:1fr 1.05fr;align-items:center;padding:40px;gap:36px}.intro h1{font-size:46px}.intro .photo{grid-column:2;grid-row:1 / span 2}}
+@media (min-width:1100px){.app.login{max-width:1180px}.app.login form,.app.login>.stack>.card,.app.login>.stack>p{max-width:560px;width:100%;margin-left:auto;margin-right:auto}}
