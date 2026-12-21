@@ -72,5 +72,5 @@ export const DISCOUNT_CODE = 'ABSOLVENTIN10'
 
 export const COMBO = { name: 'Online Academy Kombi Aquafacial & Microneedling', price: '799 €', shop: 'https://lamidibeauty.de/products/online-academy-schulung-kombi-aquafacial-microneedling' }
 
-// Verlängerung um 12 Monate. Shop-Produkt und Preis folgen.
-export const RENEW = { shop: 'https://lamidibeauty.de/collections/schulungen', price: '' }
+// Verlängerung: 30 Tage 29 €, 6 Monate 99 €, 12 Monate 149 € (Shopify-Varianten, siehe shopify_renewals).
+export const RENEW = { shop: 'https://lamidibeauty.de/products/academy-zugang-verlaengern', price: 'ab 29 €' }

@@ -233,7 +233,7 @@ function Locked({ c, go, expired }) {
       <h1>{c.name}</h1>
       <div className="card stack" style={{ gap: 10 }}>
         <div style={{ fontWeight: 900, fontSize: 18 }}>⏳ Dein Zugang ist am {fmtDate(expired)} abgelaufen</div>
-        <p>Dein Online-Zugang gilt immer 12 Monate. Verlängere ihn um ein weiteres Jahr, dann sind alle Inhalte, deine Notizen und dein Fortschritt sofort wieder da.</p>
+        <p>Dein Online-Zugang gilt immer 12 Monate. Verlängere ihn um 30 Tage, 6 Monate oder 12 Monate, dann sind alle Inhalte, deine Notizen und dein Fortschritt sofort wieder da.</p>
         <a className="pill press" href={RENEW.shop} target="_blank" rel="noopener">Zugang verlängern{RENEW.price ? ` · ${RENEW.price}` : ''} ↗</a>
       </div>
     </div>
