@@ -61,3 +61,6 @@ table.plan { width: 100%; border-collapse: collapse; font-size: 13.5px; } table.
 .skin3d-legend span { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; color: rgba(255,255,255,.78); }
 .skin3d-legend i { width: 8px; height: 8px; border-radius: 4px; display: inline-block; }
 .skin3d-btn { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: #fff !important; color: #161616 !important; white-space: nowrap; }
+
+.skinfilm { position: relative; aspect-ratio: 16 / 10; border-radius: 28px; overflow: hidden; background: #000; }
+.skinfilm video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .5s ease; }
