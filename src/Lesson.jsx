@@ -92,7 +92,7 @@ function Block({ b, course, courseIdx, title, data }) {
           </div>
         ))}
       </div>)
-    case 'shops': return <div className="grid2">{b.items.map((s, i) => <ShopCard key={i} b={s} />)}</div>
+    case 'shops': return <div className="grid2 shopgrid">{b.items.map((s, i) => <ShopCard key={i} b={s} />)}</div>
     case 'plans': return (
       <div className="card" style={{ padding: '6px 12px' }}>
         <table className="plan"><tbody>{b.items.map((r, i) => <tr key={i}><td>{r.t}</td><td><div style={{ fontWeight: 700 }}>{r.w}</div><div className="muted">{r.m}</div></td></tr>)}</tbody></table>

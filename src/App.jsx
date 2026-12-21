@@ -102,7 +102,7 @@ function Login() {
     else setSent(true)
   }
   return (
-    <div className="app">
+    <div className="app login">
       <Top />
       <div className="stack rise" style={{ gap: 20, paddingTop: 20 }}>
         <div style={{ height: 300, borderRadius: 28, background: '#161616 url(https://vz-ef0ada87-ac7.b-cdn.net/5ff08db5-8e01-4411-a151-276ccc46ec5e/thumbnail.jpg) center 25%/cover', position: 'relative', overflow: 'hidden' }}>
@@ -156,15 +156,48 @@ function Main({ user }) {
     const n = chs.find(x => !done.has(x.title)) || chs[0]
     go(`/kurs/${c.id}/${n.mi}/${n.ci}`)
   }
+  const curCourse = parts[0] === 'kurs' && ci(parts[1]) >= 0 ? COURSES[ci(parts[1])] : null
+  const canSee = curCourse && (data.enrolled.includes(curCourse.id) || data.profile?.is_admin)
   return (
-    <div className="app">
+    <div className="app shell">
+      <Side tab={tab} route={route} parts={parts} course={canSee ? curCourse : null} data={data} go={go} resume={resume} />
+      <div className="main">
       <Top right={<button className="pill ghost sm press" onClick={() => supabase.auth.signOut()}>Abmelden</button>} />
       {screen}
+      </div>
       <nav className="nav noprint">
         <button className={tab === 'home' ? 'on' : ''} onClick={() => go('/')}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></svg>Kurse</button>
         <button className={tab === 'lesson' ? 'on' : ''} onClick={resume}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>Lernen</button>
       </nav>
     </div>
+  )
+}
+
+function Side({ tab, route, parts, course, data, go, resume }) {
+  const done = course ? (data.progress[course.id] || new Set()) : null
+  const item = (on, label, onClick, icon) => <button className={'sideitem press' + (on ? ' on' : '')} onClick={onClick}>{icon}<span>{label}</span></button>
+  return (
+    <aside className="side noprint">
+      <a className="logo" href="#/" style={{ padding: '22px 6px 18px' }}><b>LAMIDI</b><span>BEAUTY ACADEMY</span></a>
+      {item(tab === 'home' && !parts[0], 'Meine Kurse', () => go('/'), <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></svg>)}
+      {item(false, 'Weiterlernen', resume, <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>)}
+      {item(parts[0] === 'praxis', 'Praxistag', () => go('/praxis'), <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>)}
+      {course && (
+        <div className="outline">
+          <button className="eyebrow" style={{ border: 0, background: 'none', padding: '0 6px', textAlign: 'left' }} onClick={() => go(`/kurs/${course.id}`)}>{course.name} · {Math.round(pctOf(course, data) * 100)}%</button>
+          {course.modules.map(([m, chs], mi) => (
+            <div key={mi} className="omod">
+              <div className="otitle"><b>0{mi + 1}</b> {m}</div>
+              {chs.map((t, ci) => {
+                const on = parts[2] !== undefined && +parts[2] === mi && +parts[3] === ci, d = done.has(t)
+                return <button key={ci} className={'ochap' + (on ? ' on' : '')} onClick={() => go(`/kurs/${course.id}/${mi}/${ci}`)}><span className={'odot' + (d ? ' d' : '')}>{d ? '✓' : ''}</span>{t}</button>
+              })}
+            </div>
+          ))}
+          <button className={'ochap' + (parts[0] === 'zertifikat' ? ' on' : '')} onClick={() => go(`/zertifikat/${course.id}`)}><span className="odot">★</span>Zertifikat</button>
+        </div>
+      )}
+    </aside>
   )
 }
 
@@ -187,7 +220,7 @@ function Home({ data, go, user }) {
   const doneCount = Object.values(data.progress).reduce((a, s) => a + s.size, 0)
   return (
     <div className="stack" style={{ gap: 18 }}>
-      <div className="rise" style={{ height: 380, borderRadius: 30, background: '#161616 url(https://vz-ef0ada87-ac7.b-cdn.net/5ff08db5-8e01-4411-a151-276ccc46ec5e/thumbnail.jpg) center 22%/cover', position: 'relative', overflow: 'hidden' }}>
+      <div className="rise hero" style={{ height: 380, borderRadius: 30, background: '#161616 url(https://vz-ef0ada87-ac7.b-cdn.net/5ff08db5-8e01-4411-a151-276ccc46ec5e/thumbnail.jpg) center 22%/cover', position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.8))' }} />
         <span style={{ position: 'absolute', left: 16, top: 16, fontSize: 10, fontWeight: 900, letterSpacing: 2.5, padding: '7px 11px', borderRadius: 999, background: 'rgba(255,255,255,.92)' }}>LAMIDI BEAUTY ACADEMY</span>
         <div style={{ position: 'absolute', left: 20, right: 20, bottom: 20, color: '#fff' }} className="stack">
@@ -203,6 +236,7 @@ function Home({ data, go, user }) {
         </button>
       </div>
       <h2>Meine Schulungen</h2>
+      <div className="courses">
       {COURSES.map(c => {
         const own = data.enrolled.includes(c.id) || data.profile?.is_admin
         const pct = pctOf(c, data)
@@ -221,6 +255,7 @@ function Home({ data, go, user }) {
           </button>
         )
       })}
+      </div>
       {data.profile?.is_admin && <button className="pill light press" onClick={() => go('/admin')}>Admin: Fragen deiner Schülerinnen</button>}
     </div>
   )
