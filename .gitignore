@@ -3,3 +3,5 @@ dist
 public/img/*
 public/pdf/*
 .env*
+!public/img/academy-gruppe.jpg
+!public/img/patricia.jpg
