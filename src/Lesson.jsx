@@ -159,7 +159,7 @@ function Ask({ data, course, title }) {
   return (
     <div className="gray stack" style={{ gap: 10 }}>
       <div className="row" style={{ gap: 12 }}>
-        <div style={{ width: 44, height: 44, borderRadius: 22, background: '#161616 url(https://vz-ef0ada87-ac7.b-cdn.net/5ff08db5-8e01-4411-a151-276ccc46ec5e/thumbnail.jpg) center 20%/cover', flex: 'none' }} />
+        <div style={{ width: 44, height: 44, borderRadius: 22, background: '#161616 url(/img/patricia.jpg) center/cover', flex: 'none' }} />
         <div style={{ flex: 1 }}><div style={{ fontWeight: 900 }}>Frage an Patricia</div><div className="muted" style={{ fontSize: 13 }}>Etwas unklar? Patricia antwortet dir hier in der App.</div></div>
       </div>
       {mine.map(q => (

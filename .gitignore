@@ -5,3 +5,4 @@ public/pdf/*
 .env*
 !public/img/academy-gruppe.jpg
 !public/img/patricia.jpg
+!public/img/patricia-portrait.jpg
