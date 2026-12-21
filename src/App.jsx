@@ -348,7 +348,14 @@ function Certificate({ c, data, go, user }) {
       <div className="card">{missing.map((x, i) => <button key={i} className="chk" onClick={() => go(`/kurs/${c.id}/${x.mi}/${x.ci}`)}><span className="box" style={{ borderRadius: 12 }} />{x.title}</button>)}</div>
     </div>
   )
-  const name = data.profile?.full_name || user.email
+  const name = data.profile?.full_name
+  if (!name) return (
+    <div className="stack rise" style={{ gap: 16 }}>
+      <h1>Geschafft! 🎉</h1>
+      <p>Du hast alle Kapitel abgeschlossen. Trag noch deinen Namen ein, dann erscheint er auf deinem Zertifikat.</p>
+      <NameForm data={data} user={user} />
+    </div>
+  )
   return (
     <div className="stack rise" style={{ gap: 18 }}>
       <h1 className="noprint">Geschafft! 🎉</h1>
@@ -366,7 +373,6 @@ function Certificate({ c, data, go, user }) {
           <div style={{ textAlign: 'right' }}><div style={{ fontWeight: 800 }}>{cert?.number || '…'}</div><div className="muted">Nr.</div></div>
         </div>
       </div>
-      {!data.profile?.full_name && <NameForm data={data} user={user} />}
       <button className="pill press noprint" onClick={() => window.print()}>Als PDF speichern oder drucken</button>
       <div className="goals noprint stack" style={{ gap: 8 }}>
         <div className="eyebrow" style={{ color: '#bdb8b2' }}>Dein Absolventinnen-Rabatt</div>
