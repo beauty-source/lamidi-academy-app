@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { COURSES, allChapters, PACK, PRAXIS_PLAN, DISCOUNT_CODE, COMBO } from './data/courses'
+import { COURSES, allChapters, PACK, PRAXIS_PLAN, DISCOUNT_CODE, COMBO, RENEW } from './data/courses'
 import Lesson from './Lesson'
 import { Video } from './Widgets'
 import CONTENT from './data/content.json'
@@ -13,11 +13,11 @@ function useRoute() {
 }
 
 function useData(user) {
-  const [state, setState] = useState({ loading: true, enrolled: [], progress: {}, notes: {}, checks: {}, questions: [], profile: null, certs: {} })
+  const [state, setState] = useState({ loading: true, enrolled: [], expired: {}, until: {}, progress: {}, notes: {}, checks: {}, questions: [], profile: null, certs: {} })
   const load = useCallback(async () => {
     if (!user) return
     const [e, p, n, c, q, pr, ce] = await Promise.all([
-      supabase.from('enrollments').select('course_id').eq('user_id', user.id),
+      supabase.from('enrollments').select('course_id,expires_at').eq('user_id', user.id),
       supabase.from('progress').select('course_id,chapter_key').eq('user_id', user.id),
       supabase.from('notes').select('course_id,chapter_key,body').eq('user_id', user.id),
       supabase.from('checklist_state').select('item_key,checked').eq('user_id', user.id),
@@ -29,7 +29,9 @@ function useData(user) {
     const notes = {}; (n.data || []).forEach(r => { notes[r.course_id + '|' + r.chapter_key] = r.body })
     const checks = {}; (c.data || []).forEach(r => { if (r.checked) checks[r.item_key] = true })
     const certs = {}; (ce.data || []).forEach(r => { certs[r.course_id] = r })
-    setState({ loading: false, enrolled: (e.data || []).map(r => r.course_id), progress, notes, checks, questions: q.data || [], profile: pr.data, certs })
+    const now = Date.now(), until = {}, expired = {}
+    ;(e.data || []).forEach(r => { const t = new Date(r.expires_at).getTime(); if (t > now) until[r.course_id] = t; else expired[r.course_id] = t })
+    setState({ loading: false, enrolled: Object.keys(until), until, expired, progress, notes, checks, questions: q.data || [], profile: pr.data, certs })
   }, [user])
   useEffect(() => { load() }, [load])
 
@@ -139,7 +141,7 @@ function Main({ user }) {
   if (data.loading) screen = <div className="muted" style={{ padding: 40, textAlign: 'center' }}>Lädt …</div>
   else if (parts[0] === 'kurs' && ci(parts[1]) >= 0) {
     const idx = ci(parts[1]), c = COURSES[idx]
-    if (!data.enrolled.includes(c.id) && !data.profile?.is_admin) screen = <Locked c={c} go={go} />
+    if (!data.enrolled.includes(c.id) && !data.profile?.is_admin) screen = <Locked c={c} go={go} expired={data.expired[c.id]} />
     else if (parts.length >= 4) { tab = 'lesson'; screen = <Lesson course={c} courseIdx={idx} mi={+parts[2] || 0} ci={+parts[3] || 0} user={user} data={data} go={go} /> }
     else screen = <Course c={c} data={data} go={go} />
   } else if (parts[0] === 'zertifikat' && ci(parts[1]) >= 0) screen = <Certificate c={COURSES[ci(parts[1])]} data={data} go={go} user={user} />
@@ -211,10 +213,11 @@ function Home({ data, go, user }) {
                 <div className="eyebrow" style={{ color: own ? '#bdb8b2' : undefined }}>4 Module · Praxistag</div>
                 <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: -.5, marginTop: 4 }}>{c.name}</div>
               </div>
-              {own ? <Ring pct={pct} dark /> : <span className="badge">🔒 Nicht gebucht</span>}
+              {own ? <Ring pct={pct} dark /> : <span className="badge">{data.expired[c.id] ? '⏳ Abgelaufen' : '🔒 Nicht gebucht'}</span>}
             </div>
             <div style={{ fontSize: 14, lineHeight: 1.5, marginTop: 8, opacity: .8 }}>{c.intro}</div>
-            <div style={{ marginTop: 12, fontWeight: 800, fontSize: 14 }}>{own ? (pct > 0 ? 'Weiterlernen →' : 'Jetzt starten →') : 'Mehr erfahren →'}</div>
+            {own && data.until[c.id] && <div style={{ fontSize: 12, marginTop: 8, opacity: .65, fontWeight: 700 }}>Zugang bis {fmtDate(data.until[c.id])}{data.until[c.id] - Date.now() < 30 * 864e5 ? ' · bald verlängern' : ''}</div>}
+            <div style={{ marginTop: 12, fontWeight: 800, fontSize: 14 }}>{own ? (pct > 0 ? 'Weiterlernen →' : 'Jetzt starten →') : data.expired[c.id] ? 'Verlängern →' : 'Mehr erfahren →'}</div>
           </button>
         )
       })}
@@ -223,7 +226,18 @@ function Home({ data, go, user }) {
   )
 }
 
-function Locked({ c, go }) {
+function Locked({ c, go, expired }) {
+  if (expired) return (
+    <div className="stack rise" style={{ gap: 16 }}>
+      <button className="pill ghost sm press" style={{ alignSelf: 'flex-start' }} onClick={() => go('/')}>‹ Kurse</button>
+      <h1>{c.name}</h1>
+      <div className="card stack" style={{ gap: 10 }}>
+        <div style={{ fontWeight: 900, fontSize: 18 }}>⏳ Dein Zugang ist am {fmtDate(expired)} abgelaufen</div>
+        <p>Dein Online-Zugang gilt immer 12 Monate. Verlängere ihn um ein weiteres Jahr, dann sind alle Inhalte, deine Notizen und dein Fortschritt sofort wieder da.</p>
+        <a className="pill press" href={RENEW.shop} target="_blank" rel="noopener">Zugang verlängern{RENEW.price ? ` · ${RENEW.price}` : ''} ↗</a>
+      </div>
+    </div>
+  )
   return (
     <div className="stack rise" style={{ gap: 16 }}>
       <button className="pill ghost sm press" style={{ alignSelf: 'flex-start' }} onClick={() => go('/')}>‹ Kurse</button>
@@ -397,3 +411,5 @@ function PrintPlan({ c, go }) {
     </div>
   )
 }
+
+function fmtDate(t) { return new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) }

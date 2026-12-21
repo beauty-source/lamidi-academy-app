@@ -71,3 +71,6 @@ export const PRAXIS_PLAN = [['10:00', 'Begrüßung, Hygiene und Vorbereitung des
 export const DISCOUNT_CODE = 'ABSOLVENTIN10'
 
 export const COMBO = { name: 'Online Academy Kombi Aquafacial & Microneedling', price: '799 €', shop: 'https://lamidibeauty.de/products/online-academy-schulung-kombi-aquafacial-microneedling' }
+
+// Verlängerung um 12 Monate. Shop-Produkt und Preis folgen.
+export const RENEW = { shop: 'https://lamidibeauty.de/collections/schulungen', price: '' }
