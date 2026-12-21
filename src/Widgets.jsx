@@ -122,32 +122,20 @@ export function Finder({ courseIdx, shop }) {
 
 export function FaceMap({ isMN }) {
   const [z, setZ] = useState(0)
-  const [rot, setRot] = useState(0)
   const Z = ZONES[z]
   return (
     <div className="gray stack">
       <div><div className="eyebrow">{isMN ? 'Nadeltiefe je Zone' : 'Aufsatz & Führung je Zone'}</div><h2 style={{ marginTop: 2 }}>Gesichts-Map</h2></div>
-      <div style={{ display: 'flex', justifyContent: 'center', perspective: 800 }}>
-        <div style={{ position: 'relative', width: 260, height: 330, transform: `scale(.92) rotateY(${rot}deg)`, transition: 'transform .6s cubic-bezier(.2,.8,.2,1)' }}>
-          <svg width="260" height="330" viewBox="0 0 260 330" style={{ position: 'absolute', inset: 0 }}>
-            <path d="M130 30 C75 30 58 80 60 135 C62 190 80 240 130 262 C180 240 198 190 200 135 C202 80 185 30 130 30 Z" fill="#fff" stroke="#161616" strokeWidth="2" />
-            <path d="M100 258 L96 312 M160 258 L164 312" stroke="#161616" strokeWidth="2" fill="none" />
-            <path d="M60 140 C50 140 48 165 62 170 M200 140 C210 140 212 165 198 170" stroke="#161616" strokeWidth="2" fill="none" />
-          </svg>
-          {SHAPES.map(([cx, cy, rx, ry, zz], i) => (
-            <div key={i} onClick={() => setZ(zz)} style={{ position: 'absolute', left: cx - rx, top: cy - ry, width: rx * 2, height: ry * 2, borderRadius: '50%', background: zz === z ? '#161616' : '#fff', opacity: zz === z ? .85 : .6, border: `1.5px ${zz === z ? 'solid' : 'dashed'} #161616`, cursor: 'pointer' }} />
-          ))}
-          {TAGPOS.map(([x, y], i) => (
-            <div key={i} onClick={() => setZ(i)} style={{ position: 'absolute', left: x - 11, top: y - 11, width: 22, height: 22, borderRadius: 11, background: i === z ? '#161616' : '#fff', color: i === z ? '#fff' : '#161616', border: '1.5px solid #161616', fontSize: 11, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>{i + 1}</div>
-          ))}
-        </div>
+      <div style={{ position: 'relative', width: '100%', maxWidth: 360, margin: '0 auto', aspectRatio: '4 / 5', borderRadius: 22, overflow: 'hidden', background: '#d9d4ce url(/img/face-map.jpg) center/cover' }}>
+        {SHAPES.map(([cx, cy, rx, ry, zz], i) => (
+          <div key={i} onClick={() => setZ(zz)} style={{ position: 'absolute', left: `${cx - rx}%`, top: `${cy - ry}%`, width: `${rx * 2}%`, height: `${ry * 2}%`, borderRadius: '50%', background: zz === z ? 'rgba(22,22,22,.42)' : 'rgba(255,255,255,.12)', border: `1.5px ${zz === z ? 'solid' : 'dashed'} ${zz === z ? '#fff' : 'rgba(255,255,255,.85)'}`, boxShadow: zz === z ? '0 0 0 3px rgba(22,22,22,.25)' : 'none', cursor: 'pointer', transition: 'background .25s' }} />
+        ))}
+        {TAGPOS.map(([x, y], i) => (
+          <div key={i} onClick={() => setZ(i)} style={{ position: 'absolute', left: `calc(${x}% - 12px)`, top: `calc(${y}% - 12px)`, width: 24, height: 24, borderRadius: 12, background: i === z ? '#161616' : '#fff', color: i === z ? '#fff' : '#161616', boxShadow: '0 2px 8px rgba(0,0,0,.25)', fontSize: 11, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>{i + 1}</div>
+        ))}
       </div>
-      <div className="row" style={{ gap: 8 }}>
-        <button style={round} className="press" onClick={() => setRot(Math.max(-40, rot - 20))}>‹</button>
-        <div className="row" style={{ flex: 1, flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
-          {ZONES.map((zz, i) => <button key={i} className="press" onClick={() => setZ(i)} style={{ borderRadius: 999, border: '1px solid #161616', padding: '6px 10px', fontSize: 12, fontWeight: 800, background: i === z ? '#161616' : '#fff', color: i === z ? '#fff' : '#161616' }}>{i + 1} {zz.name}</button>)}
-        </div>
-        <button style={round} className="press" onClick={() => setRot(Math.min(40, rot + 20))}>›</button>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
+        {ZONES.map((zz, i) => <button key={i} className="press" onClick={() => setZ(i)} style={{ borderRadius: 999, border: '1px solid #161616', padding: '6px 10px', fontSize: 12, fontWeight: 800, background: i === z ? '#161616' : '#fff', color: i === z ? '#fff' : '#161616' }}>{i + 1} {zz.name}</button>)}
       </div>
       <div className="card stack" style={{ gap: 6 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}><div style={{ fontSize: 18, fontWeight: 900 }}>{Z.name}</div>{isMN && <span className="badge dark">{Z.d}</span>}</div>

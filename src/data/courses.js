@@ -63,8 +63,8 @@ export const ZONES = [
   { name: 'Kinn & Mund', aq: 'Teil der T-Zone: kurze Züge, Lippen aussparen.', mn: 'Hier startest du laut Behandlungsablauf mit 0,25 mm. Lippenrot aussparen.', d: '0,25–0,5 mm', care: 'Rund um den Mund mit leichtem Gegenzug arbeiten.' },
   { name: 'Hals & Dekolleté', aq: 'Von unten nach oben, niedrige Saugkraft. Phase C mit Hyaluron lohnt sich hier besonders.', mn: 'Dünne Haut, nur geringe Tiefe und wenig Druck.', d: '0,25 mm', care: 'Immer mit SPF abschließen, der Hals bekommt viel Sonne ab.' }
 ]
-export const SHAPES = [[130, 92, 56, 24, 0], [95, 136, 24, 10, 1], [165, 136, 24, 10, 1], [130, 166, 13, 28, 2], [82, 188, 24, 30, 3], [178, 188, 24, 30, 3], [130, 234, 34, 20, 4], [130, 292, 26, 14, 5]]
-export const TAGPOS = [[130, 60], [68, 120], [150, 160], [54, 210], [168, 252], [178, 300]]
+export const SHAPES = [[50, 31, 19, 6, 0], [34.7, 47.8, 8.3, 2.6, 1], [65.3, 47.8, 8.3, 2.6, 1], [50, 56.7, 4.4, 7, 2], [30.5, 63, 7.8, 7, 3], [69.5, 63, 7.8, 7, 3], [50, 76.7, 11, 5.8, 4], [50, 91, 9.4, 4.9, 5]]
+export const TAGPOS = [[50, 22], [22, 43], [59, 52], [19, 70], [66, 73], [66, 92]]
 
 export const PACK = ['Ausweis und Buchungsbestätigung', 'Bequeme Kleidung und geschlossene Schuhe', 'Haargummi, Haare zusammengebunden', 'Notizbuch oder diese App', 'Getränk und kleiner Snack']
 export const PRAXIS_PLAN = [['10:00', 'Begrüßung, Hygiene und Vorbereitung des Arbeitsplatzes'], ['10:30', 'Live-Demo der kompletten Behandlung'], ['12:00', 'Mittagspause'], ['12:45', 'Du behandelst selbst am Modell, mit Feedback'], ['14:30', 'Fragen, Abschlussgespräch und Zertifikat']]
