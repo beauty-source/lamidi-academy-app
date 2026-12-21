@@ -1,0 +1,398 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from './lib/supabase'
+import { COURSES, allChapters, PACK, PRAXIS_PLAN, DISCOUNT_CODE } from './data/courses'
+import Lesson from './Lesson'
+import { Video } from './Widgets'
+import CONTENT from './data/content.json'
+
+function useRoute() {
+  const get = () => (window.location.hash.replace(/^#/, '') || '/')
+  const [r, setR] = useState(get)
+  useEffect(() => { const f = () => setR(get()); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f) }, [])
+  return [r, (p) => { window.location.hash = p }]
+}
+
+function useData(user) {
+  const [state, setState] = useState({ loading: true, enrolled: [], progress: {}, notes: {}, checks: {}, questions: [], profile: null, certs: {} })
+  const load = useCallback(async () => {
+    if (!user) return
+    const [e, p, n, c, q, pr, ce] = await Promise.all([
+      supabase.from('enrollments').select('course_id').eq('user_id', user.id),
+      supabase.from('progress').select('course_id,chapter_key').eq('user_id', user.id),
+      supabase.from('notes').select('course_id,chapter_key,body').eq('user_id', user.id),
+      supabase.from('checklist_state').select('item_key,checked').eq('user_id', user.id),
+      supabase.from('questions').select('*').eq('user_id', user.id).order('created_at'),
+      supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+      supabase.from('certificates').select('*').eq('user_id', user.id)
+    ])
+    const progress = {}; (p.data || []).forEach(r => { (progress[r.course_id] ||= new Set()).add(r.chapter_key) })
+    const notes = {}; (n.data || []).forEach(r => { notes[r.course_id + '|' + r.chapter_key] = r.body })
+    const checks = {}; (c.data || []).forEach(r => { if (r.checked) checks[r.item_key] = true })
+    const certs = {}; (ce.data || []).forEach(r => { certs[r.course_id] = r })
+    setState({ loading: false, enrolled: (e.data || []).map(r => r.course_id), progress, notes, checks, questions: q.data || [], profile: pr.data, certs })
+  }, [user])
+  useEffect(() => { load() }, [load])
+
+  const api = {
+    ...state, reload: load,
+    complete: async (course, chapter) => {
+      setState(s => { const progress = { ...s.progress }; progress[course] = new Set(progress[course] || []); progress[course].add(chapter); return { ...s, progress } })
+      await supabase.from('progress').upsert({ user_id: user.id, course_id: course, chapter_key: chapter }, { onConflict: 'user_id,course_id,chapter_key', ignoreDuplicates: true })
+    },
+    saveNote: async (course, chapter, body) => {
+      setState(s => ({ ...s, notes: { ...s.notes, [course + '|' + chapter]: body } }))
+      const { error } = await supabase.from('notes').upsert({ user_id: user.id, course_id: course, chapter_key: chapter, body, updated_at: new Date().toISOString() }, { onConflict: 'user_id,course_id,chapter_key' })
+      return !error
+    },
+    toggleCheck: async (key, on) => {
+      setState(s => { const checks = { ...s.checks }; if (on) checks[key] = true; else delete checks[key]; return { ...s, checks } })
+      await supabase.from('checklist_state').upsert({ user_id: user.id, item_key: key, checked: on, updated_at: new Date().toISOString() }, { onConflict: 'user_id,item_key' })
+    },
+    resetChecks: async (prefix) => {
+      setState(s => { const checks = {}; Object.keys(s.checks).forEach(k => { if (!k.startsWith(prefix)) checks[k] = true }); return { ...s, checks } })
+      await supabase.from('checklist_state').delete().eq('user_id', user.id).like('item_key', prefix.replace(/[%_]/g, '\\$&') + '%')
+    },
+    ask: async (course, chapter, body) => {
+      const { data, error } = await supabase.from('questions').insert({ user_id: user.id, course_id: course, chapter_key: chapter, body }).select().single()
+      if (!error) setState(s => ({ ...s, questions: [...s.questions, data] }))
+      return !error
+    },
+    issueCert: async (course) => {
+      const { data, error } = await supabase.rpc('issue_certificate', { p_course: course })
+      if (!error && data) setState(s => ({ ...s, certs: { ...s.certs, [course]: data } }))
+      return data
+    }
+  }
+  return api
+}
+
+export default function App() {
+  const [session, setSession] = useState(undefined)
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => sub.subscription.unsubscribe()
+  }, [])
+  if (session === undefined) return <div className="app"><Top /></div>
+  if (!session) return <Login />
+  return <Main user={session.user} />
+}
+
+function Top({ right }) {
+  return (
+    <div className="top">
+      <a className="logo" href="#/"><b>LAMIDI</b><span>BEAUTY ACADEMY</span></a>
+      {right}
+    </div>
+  )
+}
+
+function Login() {
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(false)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const send = async (e) => {
+    e.preventDefault(); setBusy(true); setErr('')
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin } })
+    setBusy(false)
+    if (error) setErr(error.message.includes('rate') ? 'Zu viele Versuche. Bitte warte ein paar Minuten.' : 'Das hat nicht geklappt. Prüf bitte deine E-Mail-Adresse.')
+    else setSent(true)
+  }
+  return (
+    <div className="app">
+      <Top />
+      <div className="stack rise" style={{ gap: 20, paddingTop: 20 }}>
+        <div style={{ height: 300, borderRadius: 28, background: '#161616 url(https://vz-ef0ada87-ac7.b-cdn.net/5ff08db5-8e01-4411-a151-276ccc46ec5e/thumbnail.jpg) center 25%/cover', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.75))' }} />
+          <div style={{ position: 'absolute', left: 20, right: 20, bottom: 18, color: '#fff' }}>
+            <div className="eyebrow" style={{ color: '#ddd' }}>Willkommen</div>
+            <div style={{ fontSize: 30, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1 }}>Deine Online-Academy</div>
+          </div>
+        </div>
+        {!sent ? (
+          <form className="stack" onSubmit={send}>
+            <p>Gib die E-Mail-Adresse ein, mit der du deine Schulung gekauft hast. Wir schicken dir einen Anmelde-Link, ganz ohne Passwort.</p>
+            <input type="email" required autoComplete="email" placeholder="deine@email.de" value={email} onChange={e => setEmail(e.target.value)} />
+            {err && <div style={{ color: '#b3261e', fontSize: 14 }}>{err}</div>}
+            <button className="pill press" disabled={busy} style={{ height: 54 }}>{busy ? 'Einen Moment …' : 'Anmelde-Link schicken'}</button>
+          </form>
+        ) : (
+          <div className="card stack" style={{ gap: 8 }}>
+            <div style={{ fontSize: 20, fontWeight: 900 }}>Schau in dein Postfach ✉</div>
+            <p>Wir haben dir einen Anmelde-Link an <b>{email}</b> geschickt. Tipp auf den Link in der E-Mail, dann bist du drin. Schau auch im Spam-Ordner nach.</p>
+            <button className="pill ghost sm press" onClick={() => setSent(false)}>Andere E-Mail-Adresse</button>
+          </div>
+        )}
+        <p className="muted" style={{ fontSize: 13, textAlign: 'center' }}>Noch keine Schulung? <a href="https://lamidibeauty.de" target="_blank" rel="noopener">Zum LAMIDI Shop</a></p>
+      </div>
+    </div>
+  )
+}
+
+function Main({ user }) {
+  const [route, go] = useRoute()
+  const data = useData(user)
+  const parts = route.split('/').filter(Boolean)
+  let screen = null, tab = 'home'
+  const ci = (id) => COURSES.findIndex(c => c.id === id)
+  if (data.loading) screen = <div className="muted" style={{ padding: 40, textAlign: 'center' }}>Lädt …</div>
+  else if (parts[0] === 'kurs' && ci(parts[1]) >= 0) {
+    const idx = ci(parts[1]), c = COURSES[idx]
+    if (!data.enrolled.includes(c.id) && !data.profile?.is_admin) screen = <Locked c={c} go={go} />
+    else if (parts.length >= 4) { tab = 'lesson'; screen = <Lesson course={c} courseIdx={idx} mi={+parts[2] || 0} ci={+parts[3] || 0} user={user} data={data} go={go} /> }
+    else screen = <Course c={c} data={data} go={go} />
+  } else if (parts[0] === 'zertifikat' && ci(parts[1]) >= 0) screen = <Certificate c={COURSES[ci(parts[1])]} data={data} go={go} user={user} />
+  else if (parts[0] === 'druck' && ci(parts[1]) >= 0) screen = <PrintPlan c={COURSES[ci(parts[1])]} go={go} />
+  else if (parts[0] === 'praxis') screen = <Praxis data={data} />
+  else if (parts[0] === 'admin' && data.profile?.is_admin) screen = <Admin go={go} />
+  else screen = <Home data={data} go={go} user={user} />
+
+  const resume = () => {
+    const c = COURSES.find(c => data.enrolled.includes(c.id)) || COURSES[0]
+    const chs = allChapters(c), done = data.progress[c.id] || new Set()
+    const n = chs.find(x => !done.has(x.title)) || chs[0]
+    go(`/kurs/${c.id}/${n.mi}/${n.ci}`)
+  }
+  return (
+    <div className="app">
+      <Top right={<button className="pill ghost sm press" onClick={() => supabase.auth.signOut()}>Abmelden</button>} />
+      {screen}
+      <nav className="nav noprint">
+        <button className={tab === 'home' ? 'on' : ''} onClick={() => go('/')}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></svg>Kurse</button>
+        <button className={tab === 'lesson' ? 'on' : ''} onClick={resume}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg>Lernen</button>
+      </nav>
+    </div>
+  )
+}
+
+function Ring({ pct, size = 58, dark }) {
+  const r = 26, C = 2 * Math.PI * r
+  return (
+    <svg width={size} height={size} viewBox="0 0 60 60" style={{ flex: 'none' }}>
+      <circle cx="30" cy="30" r={r} fill="none" stroke={dark ? 'rgba(255,255,255,.2)' : '#e2dfdb'} strokeWidth="5" />
+      <circle cx="30" cy="30" r={r} fill="none" stroke={dark ? '#fff' : '#161616'} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(C * pct).toFixed(1)} ${C.toFixed(1)}`} transform="rotate(-90 30 30)" />
+      <text x="30" y="34" textAnchor="middle" fontSize="13" fontWeight="900" fill={dark ? '#fff' : '#161616'}>{Math.round(pct * 100)}%</text>
+    </svg>
+  )
+}
+const pctOf = (c, data) => { const all = allChapters(c); const d = data.progress[c.id] || new Set(); return all.filter(x => d.has(x.title)).length / all.length }
+
+function Home({ data, go, user }) {
+  const h = new Date().getHours()
+  const hello = h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'
+  const name = data.profile?.full_name ? ', ' + data.profile.full_name.split(' ')[0] : ''
+  const doneCount = Object.values(data.progress).reduce((a, s) => a + s.size, 0)
+  return (
+    <div className="stack" style={{ gap: 18 }}>
+      <div className="rise" style={{ height: 380, borderRadius: 30, background: '#161616 url(https://vz-ef0ada87-ac7.b-cdn.net/5ff08db5-8e01-4411-a151-276ccc46ec5e/thumbnail.jpg) center 22%/cover', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.8))' }} />
+        <span style={{ position: 'absolute', left: 16, top: 16, fontSize: 10, fontWeight: 900, letterSpacing: 2.5, padding: '7px 11px', borderRadius: 999, background: 'rgba(255,255,255,.92)' }}>LAMIDI BEAUTY ACADEMY</span>
+        <div style={{ position: 'absolute', left: 20, right: 20, bottom: 20, color: '#fff' }} className="stack">
+          <div style={{ fontSize: 32, fontWeight: 900, lineHeight: 1.05, letterSpacing: -1 }}>{hello}{name}</div>
+          <div style={{ fontSize: 15, opacity: .85 }}>Bereit für dein nächstes Kapitel?</div>
+        </div>
+      </div>
+      <div className="grid2 rise">
+        <div className="gray"><div style={{ fontSize: 28, fontWeight: 900 }}>{doneCount}</div><div className="muted" style={{ fontSize: 13, fontWeight: 700 }}>Kapitel geschafft</div></div>
+        <button className="gray press" onClick={() => go('/praxis')} style={{ border: 0, textAlign: 'left' }}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#161616" strokeWidth="2"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+          <div style={{ fontWeight: 900, marginTop: 6 }}>Praxistag</div><div className="muted" style={{ fontSize: 13, fontWeight: 700 }}>10–15 Uhr · Düsseldorf</div>
+        </button>
+      </div>
+      <h2>Meine Schulungen</h2>
+      {COURSES.map(c => {
+        const own = data.enrolled.includes(c.id) || data.profile?.is_admin
+        const pct = pctOf(c, data)
+        return (
+          <button key={c.id} className="press rise" onClick={() => go(`/kurs/${c.id}`)} style={{ border: 0, textAlign: 'left', background: own ? '#161616' : '#fff', color: own ? '#fff' : '#161616', borderRadius: 28, padding: 18, position: 'relative', outline: own ? 0 : '1px solid #e2dfdb' }}>
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div>
+                <div className="eyebrow" style={{ color: own ? '#bdb8b2' : undefined }}>4 Module · Praxistag</div>
+                <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: -.5, marginTop: 4 }}>{c.name}</div>
+              </div>
+              {own ? <Ring pct={pct} dark /> : <span className="badge">🔒 Nicht gebucht</span>}
+            </div>
+            <div style={{ fontSize: 14, lineHeight: 1.5, marginTop: 8, opacity: .8 }}>{c.intro}</div>
+            <div style={{ marginTop: 12, fontWeight: 800, fontSize: 14 }}>{own ? (pct > 0 ? 'Weiterlernen →' : 'Jetzt starten →') : 'Mehr erfahren →'}</div>
+          </button>
+        )
+      })}
+      {data.profile?.is_admin && <button className="pill light press" onClick={() => go('/admin')}>Admin: Fragen deiner Schülerinnen</button>}
+    </div>
+  )
+}
+
+function Locked({ c, go }) {
+  return (
+    <div className="stack rise" style={{ gap: 16 }}>
+      <button className="pill ghost sm press" style={{ alignSelf: 'flex-start' }} onClick={() => go('/')}>‹ Kurse</button>
+      <h1>{c.name}</h1>
+      <p>{c.intro}</p>
+      <Video id={c.introVideo} title={c.introTitle} />
+      <div className="card stack" style={{ gap: 10 }}>
+        <div style={{ fontWeight: 900, fontSize: 18 }}>🔒 Diese Schulung hast du noch nicht gebucht</div>
+        <p>Buch sie im LAMIDI Shop mit derselben E-Mail-Adresse. Danach ist sie hier automatisch freigeschaltet.</p>
+        <a className="pill press" href={c.shop} target="_blank" rel="noopener">Im Shop ansehen ↗</a>
+      </div>
+    </div>
+  )
+}
+
+function Course({ c, data, go }) {
+  const done = data.progress[c.id] || new Set()
+  const all = allChapters(c)
+  const nextCh = all.find(x => !done.has(x.title))
+  return (
+    <div className="stack" style={{ gap: 18 }}>
+      <button className="pill ghost sm press" style={{ alignSelf: 'flex-start' }} onClick={() => go('/')}>‹ Kurse</button>
+      <div className="row rise" style={{ justifyContent: 'space-between' }}><h1>{c.name}</h1><Ring pct={pctOf(c, data)} /></div>
+      <p className="rise">{c.intro}</p>
+      <Video id={c.introVideo} title={c.introTitle} />
+      {nextCh && <button className="pill press" style={{ height: 54 }} onClick={() => go(`/kurs/${c.id}/${nextCh.mi}/${nextCh.ci}`)}>{done.size ? 'Weiter: ' + nextCh.title : 'Kurs starten'} →</button>}
+      {c.modules.map(([m, chs], mi) => {
+        const n = chs.filter(t => done.has(t)).length
+        return (
+          <div key={mi} className="card rise">
+            <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+              <div className="row" style={{ gap: 12 }}><span style={{ fontSize: 28, fontWeight: 900, color: n ? '#161616' : '#d6d2cd' }}>0{mi + 1}</span><div style={{ fontWeight: 900, fontSize: 17 }}>{m}</div></div>
+              <span className={'badge' + (n === chs.length ? ' dark' : '')}>{n === chs.length ? 'Fertig' : `${n} / ${chs.length}`}</span>
+            </div>
+            {chs.map((t, ci) => {
+              const d = done.has(t), now = nextCh && nextCh.mi === mi && nextCh.ci === ci
+              return (
+                <button key={ci} className="chk" onClick={() => go(`/kurs/${c.id}/${mi}/${ci}`)}>
+                  <span className={'box' + (d ? ' on' : '')} style={{ borderRadius: 12, borderColor: d || now ? '#161616' : '#d6d2cd' }}>{d ? '✓' : ci + 1}</span>
+                  <span style={{ flex: 1, fontWeight: now ? 800 : 400 }}>{t}</span>{now && <span style={{ fontSize: 12, fontWeight: 800 }}>Weiter</span>}
+                </button>)
+            })}
+          </div>)
+      })}
+      <button className="card row press" onClick={() => go(`/zertifikat/${c.id}`)} style={{ textAlign: 'left', gap: 12 }}>
+        <span className="box" style={{ borderRadius: 12 }}>★</span><span style={{ flex: 1, fontWeight: 800 }}>Zertifikat</span><span className="muted" style={{ fontSize: 13 }}>{all.length - done.size > 0 ? `noch ${all.length - [...done].filter(t => all.some(x => x.title === t)).length} Kapitel` : 'bereit'}</span>
+      </button>
+    </div>
+  )
+}
+
+function Certificate({ c, data, go, user }) {
+  const all = allChapters(c), done = data.progress[c.id] || new Set()
+  const missing = all.filter(x => !done.has(x.title))
+  const cert = data.certs[c.id]
+  const [copied, setCopied] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const other = COURSES.find(x => x.id !== c.id)
+  useEffect(() => { if (!missing.length && !cert && !busy) { setBusy(true); data.issueCert(c.id).finally(() => setBusy(false)) } }, [missing.length, cert])
+  if (missing.length) return (
+    <div className="stack rise" style={{ gap: 16 }}>
+      <button className="pill ghost sm press" style={{ alignSelf: 'flex-start' }} onClick={() => go(`/kurs/${c.id}`)}>‹ {c.name}</button>
+      <h1>Fast geschafft</h1>
+      <p>Dein Zertifikat bekommst du, sobald du alle Kapitel abgeschlossen hast. Es fehlen noch {missing.length}:</p>
+      <div className="card">{missing.map((x, i) => <button key={i} className="chk" onClick={() => go(`/kurs/${c.id}/${x.mi}/${x.ci}`)}><span className="box" style={{ borderRadius: 12 }} />{x.title}</button>)}</div>
+    </div>
+  )
+  const name = data.profile?.full_name || user.email
+  return (
+    <div className="stack rise" style={{ gap: 18 }}>
+      <h1 className="noprint">Geschafft! 🎉</h1>
+      <div style={{ background: '#fff', border: '1px solid #161616', borderRadius: 8, padding: '34px 22px', textAlign: 'center', outline: '6px solid #fff', boxShadow: '0 0 0 7px #161616' }}>
+        <div style={{ fontSize: 18, fontWeight: 900, letterSpacing: 2 }}>LAMIDI BEAUTY ACADEMY</div>
+        <div className="eyebrow" style={{ marginTop: 18 }}>Zertifikat</div>
+        <div style={{ fontSize: 14, marginTop: 14 }}>Hiermit wird bestätigt, dass</div>
+        <div style={{ fontSize: 26, fontWeight: 900, margin: '8px 0', wordBreak: 'break-word' }}>{name}</div>
+        <div style={{ fontSize: 14 }}>die Online-Schulung</div>
+        <div style={{ fontSize: 22, fontWeight: 900, margin: '6px 0 14px' }}>{c.name}</div>
+        <div style={{ fontSize: 14 }}>erfolgreich abgeschlossen hat.</div>
+        <div className="row" style={{ justifyContent: 'space-between', marginTop: 28, fontSize: 12 }}>
+          <div style={{ textAlign: 'left' }}><div style={{ fontWeight: 800 }}>{cert ? new Date(cert.issued_at).toLocaleDateString('de-DE') : '…'}</div><div className="muted">Datum</div></div>
+          <div style={{ textAlign: 'center' }}><div style={{ fontFamily: 'cursive', fontSize: 20 }}>Patricia Lamidi</div><div className="muted">Trainerin</div></div>
+          <div style={{ textAlign: 'right' }}><div style={{ fontWeight: 800 }}>{cert?.number || '…'}</div><div className="muted">Nr.</div></div>
+        </div>
+      </div>
+      {!data.profile?.full_name && <NameForm data={data} user={user} />}
+      <button className="pill press noprint" onClick={() => window.print()}>Als PDF speichern oder drucken</button>
+      <div className="goals noprint stack" style={{ gap: 8 }}>
+        <div className="eyebrow" style={{ color: '#bdb8b2' }}>Dein Absolventinnen-Rabatt</div>
+        <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: 2 }}>{DISCOUNT_CODE}</div>
+        <div style={{ fontSize: 14, color: '#e8e5e1' }}>Gilt im LAMIDI Shop für Geräte und Pflegeprodukte.</div>
+        <div className="row"><button className="pill sm press" style={{ background: '#fff', color: '#161616' }} onClick={() => { navigator.clipboard?.writeText(DISCOUNT_CODE); setCopied(true) }}>{copied ? 'Kopiert ✓' : 'Kopieren'}</button><a className="pill sm press" style={{ border: '1px solid #fff' }} href="https://lamidibeauty.de" target="_blank" rel="noopener">Zum Shop ↗</a></div>
+      </div>
+      <button className="card press noprint" onClick={() => go(`/kurs/${other.id}`)} style={{ textAlign: 'left' }}>
+        <div className="eyebrow">Deine nächste Schulung</div>
+        <div style={{ fontSize: 22, fontWeight: 900, marginTop: 4 }}>{other.name}</div>
+        <p style={{ marginTop: 4 }}>{other.id === 'microneedling' ? 'Die perfekte Ergänzung: Aquafacial reinigt, Microneedling baut Kollagen auf.' : 'Die perfekte Ergänzung: Aquafacial als Vorbereitung und Pflege rund ums Needling.'}</p>
+      </button>
+    </div>
+  )
+}
+
+function NameForm({ data, user }) {
+  const [v, setV] = useState('')
+  const save = async () => { if (!v.trim()) return; await supabase.from('profiles').update({ full_name: v.trim() }).eq('id', user.id); data.reload() }
+  return (
+    <div className="card stack noprint" style={{ gap: 8 }}>
+      <div style={{ fontWeight: 900 }}>Wie soll dein Name auf dem Zertifikat stehen?</div>
+      <input type="text" value={v} onChange={e => setV(e.target.value)} placeholder="Vorname Nachname" />
+      <button className="pill sm press" onClick={save}>Speichern</button>
+    </div>
+  )
+}
+
+function Praxis({ data }) {
+  const done = PACK.filter((_, j) => data.checks['praxis|' + j]).length
+  return (
+    <div className="stack rise" style={{ gap: 18 }}>
+      <div className="eyebrow">Vor Ort</div>
+      <h1>Dein Praxistag</h1>
+      <div className="goals stack" style={{ gap: 10 }}>
+        <div className="row" style={{ justifyContent: 'space-between' }}><div><div style={{ fontSize: 12, opacity: .7 }}>Termin</div><div style={{ fontWeight: 900, fontSize: 18 }}>Nach Absprache</div></div><div style={{ textAlign: 'right' }}><div style={{ fontSize: 12, opacity: .7 }}>Zeit</div><div style={{ fontWeight: 900, fontSize: 18 }}>10–15 Uhr</div></div></div>
+        <div><div style={{ fontSize: 12, opacity: .7 }}>Ort</div><div style={{ fontWeight: 900, fontSize: 17 }}>LAMIDI Studio</div><div style={{ color: '#e8e5e1' }}>Konkordiastraße 23, 40219 Düsseldorf</div></div>
+        <div className="row"><a className="pill sm press" style={{ background: '#fff', color: '#161616' }} href="https://www.google.com/maps/search/?api=1&query=Konkordiastra%C3%9Fe%2023%2C%2040219%20D%C3%BCsseldorf" target="_blank" rel="noopener">Route planen ↗</a><a className="pill sm press" style={{ border: '1px solid #fff' }} href="https://lamidibeauty.de/pages/contact" target="_blank" rel="noopener">Termin anfragen ↗</a></div>
+      </div>
+      <h2>Ablauf</h2>
+      <div className="card">{PRAXIS_PLAN.map(([t, d], i) => <div key={i} className="row" style={{ padding: '10px 0', borderTop: i ? '1px solid #e2dfdb' : 0, alignItems: 'flex-start' }}><span style={{ fontWeight: 900, width: 56 }}>{t}</span><span style={{ flex: 1, lineHeight: 1.45 }}>{d}</span></div>)}</div>
+      <div className="row" style={{ justifyContent: 'space-between' }}><h2>Packliste</h2><span className="badge">{done} / {PACK.length}</span></div>
+      <div className="card">{PACK.map((t, j) => { const on = !!data.checks['praxis|' + j]; return <button key={j} className="chk" onClick={() => data.toggleCheck('praxis|' + j, !on)}><span className={'box' + (on ? ' on' : '')}>{on ? '✓' : ''}</span><span style={{ textDecoration: on ? 'line-through' : 'none' }}>{t}</span></button> })}</div>
+    </div>
+  )
+}
+
+function Admin({ go }) {
+  const [qs, setQs] = useState(null)
+  const [ans, setAns] = useState({})
+  const load = async () => { const { data } = await supabase.from('questions').select('*').order('created_at', { ascending: false }); setQs(data || []) }
+  useEffect(() => { load() }, [])
+  const answer = async (id) => { const a = (ans[id] || '').trim(); if (!a) return; await supabase.from('questions').update({ answer: a, answered_at: new Date().toISOString() }).eq('id', id); load() }
+  return (
+    <div className="stack rise" style={{ gap: 16 }}>
+      <button className="pill ghost sm press" style={{ alignSelf: 'flex-start' }} onClick={() => go('/')}>‹ Kurse</button>
+      <h1>Fragen</h1>
+      {qs === null && <div className="muted">Lädt …</div>}
+      {qs && !qs.length && <p>Noch keine Fragen.</p>}
+      {qs && qs.map(q => (
+        <div key={q.id} className="card stack" style={{ gap: 8 }}>
+          <div className="eyebrow">{q.course_id} · {q.chapter_key} · {new Date(q.created_at).toLocaleDateString('de-DE')}</div>
+          <div style={{ fontWeight: 700 }}>{q.body}</div>
+          {q.answer ? <div className="muted">Deine Antwort: {q.answer}</div> : (
+            <><textarea rows={3} value={ans[q.id] || ''} onChange={e => setAns({ ...ans, [q.id]: e.target.value })} placeholder="Deine Antwort" /><button className="pill sm press" onClick={() => answer(q.id)}>Antworten</button></>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function PrintPlan({ c, go }) {
+  const blocks = (CONTENT[c.name + '|Hygiene-Check & Hygieneplan'] || { blocks: [] }).blocks
+  const start = blocks.findIndex(b => b.k === 'h3')
+  return (
+    <div className="stack" style={{ gap: 14 }}>
+      <div className="row noprint"><button className="pill ghost sm press" onClick={() => go(`/kurs/${c.id}`)}>‹ {c.name}</button><button className="pill sm press" onClick={() => window.print()}>Drucken oder als PDF speichern</button></div>
+      <div style={{ fontSize: 13, fontWeight: 900, letterSpacing: 2 }}>LAMIDI BEAUTY ACADEMY</div>
+      <h1>Hygieneplan {c.name}</h1>
+      {blocks.slice(start).map((b, i) => b.k === 'h3' ? <h3 key={i}>{b.t}</h3> : b.k === 'plan' ? (
+        <table key={i} className="plan"><tbody><tr><td>{b.t}</td><td><div style={{ fontWeight: 700 }}>{b.w}</div><div className="muted">{b.m}</div></td></tr></tbody></table>
+      ) : b.k === 'note' ? <p key={i} className="muted" style={{ fontSize: 13 }}>{b.t}</p> : null)}
+    </div>
+  )
+}
