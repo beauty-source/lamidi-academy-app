@@ -222,7 +222,7 @@ function Intro({ greeting, children }) {
         </div>
         {children}
       </div>
-      <img className="photo" src="/img/academy-gruppe.jpg" alt="Absolventinnen der Lamidi Beauty Academy mit Zertifikat" />
+      <img className="photo" src="/img/academy-cover.jpg" alt="Lamidi Beauty Academy" />
     </div>
   )
 }

@@ -105,7 +105,7 @@ table.plan { width: 100%; border-collapse: collapse; font-size: 13.5px; } table.
 .intro .eyebrow{letter-spacing:2px}
 .intro h1{font-size:34px;line-height:1.08;letter-spacing:-1px;margin:6px 0 0}
 .intro h1 em{font-style:normal;color:#6f6a64}
-.intro .photo{border-radius:22px;width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.intro .photo{border-radius:22px;width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
 .intro .quote{font-style:italic;font-size:16px;line-height:1.55;color:#3a3734;margin:0}
 .intro .quote b{font-style:italic}
 .intro .who{display:flex;gap:12px;align-items:center}
