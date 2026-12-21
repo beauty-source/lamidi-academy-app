@@ -2,7 +2,7 @@ export const COURSES = [
   {
     id: 'aquafacial', name: 'Aquafacial', short: 'AQ', introVideo: 'c206c93f-1447-4ad7-bcfe-0dae229d2866', introTitle: 'Lamidi Aquafacial Intro',
     intro: 'Alle Grundlagen rund um das Aqua Facial Treatment, inklusive eigener Lamidibeauty Aqua Facial Maschine.',
-    shop: 'https://lamidibeauty.de/products/aquafacial-schulung',
+    shop: 'https://lamidibeauty.de/products/aquafacial-schulung', price: '2.618 €',
     modules: [
       ['Grundlagen', ['Was ist Aquafacial?', 'Haut & Wirkstoffe', 'Hauttypen', 'Kontraindikationen']],
       ['Behandlungen', ['Hygiene-Check & Hygieneplan', 'Funktionsweise der Geräte', 'Aquafacial Lösungen', 'Behandlungsablauf']],
@@ -13,7 +13,7 @@ export const COURSES = [
   {
     id: 'microneedling', name: 'Microneedling', short: 'MN', introVideo: '2e3d650e-9754-4cd5-b546-ab4611a3079e', introTitle: 'Microneedling',
     intro: 'Alle wichtigen Techniken rund um das Microneedling, inklusive Pen, Serum, Nadeln und praxisnaher Anwendung.',
-    shop: 'https://lamidibeauty.de/products/microneedling-schulung',
+    shop: 'https://lamidibeauty.de/products/microneedling-schulung', price: '1.426,81 €',
     modules: [
       ['Grundlagen', ['Grundlagen des Microneedlings', 'Hautanalyse', 'Technische Grundlagen', 'Geeignete Seren']],
       ['Anwendung', ['Hygiene-Check & Hygieneplan', 'Behandlungsablauf', 'Anwendungsbereiche', 'Spezialanwendungen', 'Kopfhaut & Bart']],
@@ -69,3 +69,5 @@ export const TAGPOS = [[130, 60], [68, 120], [150, 160], [54, 210], [168, 252], 
 export const PACK = ['Ausweis und Buchungsbestätigung', 'Bequeme Kleidung und geschlossene Schuhe', 'Haargummi, Haare zusammengebunden', 'Notizbuch oder diese App', 'Getränk und kleiner Snack']
 export const PRAXIS_PLAN = [['10:00', 'Begrüßung, Hygiene und Vorbereitung des Arbeitsplatzes'], ['10:30', 'Live-Demo der kompletten Behandlung'], ['12:00', 'Mittagspause'], ['12:45', 'Du behandelst selbst am Modell, mit Feedback'], ['14:30', 'Fragen, Abschlussgespräch und Zertifikat']]
 export const DISCOUNT_CODE = 'ABSOLVENTIN10'
+
+export const COMBO = { name: 'Online Academy Kombi Aquafacial & Microneedling', price: '799 €', shop: 'https://lamidibeauty.de/products/online-academy-schulung-kombi-aquafacial-microneedling' }

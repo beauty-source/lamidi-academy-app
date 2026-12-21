@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { COURSES, allChapters, PACK, PRAXIS_PLAN, DISCOUNT_CODE } from './data/courses'
+import { COURSES, allChapters, PACK, PRAXIS_PLAN, DISCOUNT_CODE, COMBO } from './data/courses'
 import Lesson from './Lesson'
 import { Video } from './Widgets'
 import CONTENT from './data/content.json'
@@ -233,7 +233,8 @@ function Locked({ c, go }) {
       <div className="card stack" style={{ gap: 10 }}>
         <div style={{ fontWeight: 900, fontSize: 18 }}>🔒 Diese Schulung hast du noch nicht gebucht</div>
         <p>Buch sie im LAMIDI Shop mit derselben E-Mail-Adresse. Danach ist sie hier automatisch freigeschaltet.</p>
-        <a className="pill press" href={c.shop} target="_blank" rel="noopener">Im Shop ansehen ↗</a>
+        <a className="pill press" href={c.shop} target="_blank" rel="noopener">Schulung inkl. Praxistag · {c.price} ↗</a>
+        <a className="pill ghost press" href={COMBO.shop} target="_blank" rel="noopener">Online-Kombi Aquafacial & Microneedling · {COMBO.price} ↗</a>
       </div>
     </div>
   )
