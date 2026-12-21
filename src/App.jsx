@@ -94,11 +94,13 @@ function Login() {
   const [sent, setSent] = useState(false)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [wait, setWait] = useState(0)
+  useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(w => w - 1), 1000); return () => clearTimeout(t) }, [wait])
   const send = async (e) => {
-    e.preventDefault(); setBusy(true); setErr('')
+    e.preventDefault(); if (busy || wait > 0) return; setBusy(true); setErr('')
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin } })
-    setBusy(false)
-    if (error) setErr(error.message.includes('rate') ? 'Zu viele Versuche. Bitte warte ein paar Minuten.' : 'Das hat nicht geklappt. Prüf bitte deine E-Mail-Adresse.')
+    setBusy(false); setWait(60)
+    if (error) setErr(error.message.includes('rate') ? 'Zu viele Versuche. Bitte warte ein paar Minuten.' : error.status >= 500 ? 'Der Mailversand klappt gerade nicht. Bitte versuch es gleich noch einmal.' : 'Das hat nicht geklappt. Prüf bitte deine E-Mail-Adresse.')
     else setSent(true)
   }
   return (
@@ -117,7 +119,7 @@ function Login() {
             <p>Gib die E-Mail-Adresse ein, mit der du deine Schulung gekauft hast. Wir schicken dir einen Anmelde-Link, ganz ohne Passwort.</p>
             <input type="email" required autoComplete="email" placeholder="deine@email.de" value={email} onChange={e => setEmail(e.target.value)} />
             {err && <div style={{ color: '#b3261e', fontSize: 14 }}>{err}</div>}
-            <button className="pill press" disabled={busy} style={{ height: 54 }}>{busy ? 'Einen Moment …' : 'Anmelde-Link schicken'}</button>
+            <button className="pill press" disabled={busy || wait > 0} style={{ height: 54 }}>{busy ? 'Mail ist unterwegs …' : wait > 0 ? `Neuer Versuch in ${wait} s` : 'Anmelde-Link schicken'}</button>
           </form>
         ) : (
           <div className="card stack" style={{ gap: 8 }}>
