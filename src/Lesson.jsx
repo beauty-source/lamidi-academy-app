@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import CONTENT from './data/content.json'
 import { SKIN_CHAPTERS } from './data/courses'
-import { Video, Skin3D, ShopCard, Finder, FaceMap, BeforeAfter } from './Widgets'
+import { Video, ShopCard, Finder, FaceMap, BeforeAfter } from './Widgets'
+const SkinModel = lazy(() => import('./SkinModel'))
 
 export const SHOP = {}
 Object.values(CONTENT).forEach(v => v.blocks.forEach(b => { if (b.k === 'shop' && b.href) SHOP[b.t] = b }))
@@ -55,7 +56,7 @@ export default function Lesson({ course, courseIdx, mi, ci, user, data, go }) {
         </div>
       )}
       {blocks.map((b, i) => <Block key={i} b={b} course={course} courseIdx={courseIdx} title={title} data={data} />)}
-      {SKIN_CHAPTERS.includes(title) && <Skin3D />}
+      {SKIN_CHAPTERS.includes(title) && <Suspense fallback={<div className="skin3d" />}><SkinModel /></Suspense>}
       <Notes data={data} course={course} title={title} />
       <Ask data={data} course={course} title={title} />
       <button className="pill press" style={{ height: 56, fontSize: 16 }} onClick={next}>{nextLabel} →</button>

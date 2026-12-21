@@ -52,3 +52,12 @@ ul.list { margin: 0; padding-left: 20px; } ul.list li { margin: 5px 0; line-heig
 .lock { position: absolute; inset: 0; background: rgba(250,249,247,.55); display: flex; align-items: center; justify-content: center; }
 table.plan { width: 100%; border-collapse: collapse; font-size: 13.5px; } table.plan td { padding: 9px 6px; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.45; } table.plan td:first-child { font-weight: 800; width: 28%; }
 @media print { .nav, .top, .noprint { display: none !important; } .app { padding: 0; } body { background: #fff; } }
+
+.skin3d { position: relative; height: 380px; border-radius: 28px; overflow: hidden; background: radial-gradient(80% 70% at 50% 35%, #2b2624 0%, #121110 60%, #0b0b0b 100%); }
+.skin3d-canvas { position: absolute; inset: 0; }
+.skin3d-canvas canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.skin3d-tag { position: absolute; left: 16px; top: 14px; color: #fff; opacity: .8; pointer-events: none; }
+.skin3d-legend { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+.skin3d-legend span { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 700; color: rgba(255,255,255,.78); }
+.skin3d-legend i { width: 8px; height: 8px; border-radius: 4px; display: inline-block; }
+.skin3d-btn { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: #fff !important; color: #161616 !important; white-space: nowrap; }
