@@ -263,7 +263,7 @@ function Home({ data, go, user }) {
         )
       })}
       </div>
-      {data.profile?.is_admin && <button className="pill light press" onClick={() => go('/admin')}>Admin: Fragen deiner Schülerinnen</button>}
+      {data.profile?.is_admin && <button className="pill light press" onClick={() => go('/admin')}>Admin: Freischalten & Fragen</button>}
     </div>
   )
 }
@@ -414,6 +414,45 @@ function Praxis({ data }) {
   )
 }
 
+function GrantForm() {
+  const [email, setEmail] = useState('')
+  const [course, setCourse] = useState({ aquafacial: true, microneedling: false })
+  const [mail, setMail] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const submit = async (e) => {
+    e.preventDefault(); setMsg('')
+    const ids = Object.keys(course).filter(k => course[k])
+    if (!ids.length) return setMsg('Bitte mindestens einen Kurs wählen.')
+    setBusy(true)
+    for (const id of ids) {
+      const { error } = await supabase.rpc('admin_grant', { p_email: email.trim(), p_course: id })
+      if (error) { setBusy(false); return setMsg(error.message.includes('bad email') ? 'Die E-Mail-Adresse sieht nicht richtig aus.' : 'Das hat nicht geklappt: ' + error.message) }
+    }
+    let note = ''
+    if (mail) {
+      const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: window.location.origin, shouldCreateUser: true } })
+      note = error ? ' Die Login-Mail konnte gerade nicht gesendet werden, sie kann sich aber selbst mit ihrer E-Mail anmelden.' : ' Sie bekommt jetzt ihre Login-Mail.'
+    }
+    setBusy(false); setMsg('Freigeschaltet für 12 Monate.' + note); setEmail('')
+  }
+  return (
+    <form className="card stack" style={{ gap: 12 }} onSubmit={submit}>
+      <h2 style={{ margin: 0 }}>Schülerin freischalten</h2>
+      <p className="muted" style={{ margin: 0, fontSize: 14 }}>Für Käufe außerhalb des Shops, zum Beispiel bar, per Überweisung oder als Geschenk. Der Zugang gilt 12 Monate. Hat sie schon Zugang, verlängert er sich um 12 Monate.</p>
+      <input type="email" required placeholder="E-Mail der Schülerin" value={email} onChange={e => setEmail(e.target.value)} />
+      <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
+        {[['aquafacial', 'Aquafacial'], ['microneedling', 'Microneedling']].map(([id, n]) => (
+          <label key={id} className="row" style={{ gap: 6, fontWeight: 700 }}><input type="checkbox" checked={course[id]} onChange={e => setCourse({ ...course, [id]: e.target.checked })} />{n}</label>
+        ))}
+      </div>
+      <label className="row" style={{ gap: 6, fontSize: 14 }}><input type="checkbox" checked={mail} onChange={e => setMail(e.target.checked)} />Login-Mail direkt an sie schicken</label>
+      <button className="pill press" disabled={busy}>{busy ? 'Einen Moment …' : 'Freischalten'}</button>
+      {msg && <div style={{ fontSize: 14, fontWeight: 700 }}>{msg}</div>}
+    </form>
+  )
+}
+
 function Admin({ go }) {
   const [qs, setQs] = useState(null)
   const [ans, setAns] = useState({})
@@ -423,6 +462,7 @@ function Admin({ go }) {
   return (
     <div className="stack rise" style={{ gap: 16 }}>
       <button className="pill ghost sm press" style={{ alignSelf: 'flex-start' }} onClick={() => go('/')}>‹ Kurse</button>
+      <GrantForm />
       <h1>Fragen</h1>
       {qs === null && <div className="muted">Lädt …</div>}
       {qs && !qs.length && <p>Noch keine Fragen.</p>}
