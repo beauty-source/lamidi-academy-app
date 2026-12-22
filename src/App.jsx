@@ -222,7 +222,7 @@ function Intro({ greeting, children }) {
         </div>
         {children}
       </div>
-      <img className="photo" src="/img/academy-cover.jpg" alt="Lamidi Beauty Academy" />
+      <img className="photo" src="/img/academy-cover-clean.jpg" alt="Lamidi Beauty Academy" />
     </div>
   )
 }
