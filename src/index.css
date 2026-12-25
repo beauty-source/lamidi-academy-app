@@ -39,7 +39,7 @@ p { margin: 0; font-size: 15.5px; line-height: 1.6; color: #3d3a37; }
 .chk:first-child { border-top: 0; }
 .box { width: 24px; height: 24px; border-radius: 8px; border: 1.5px solid var(--ink); display: flex; align-items: center; justify-content: center; flex: none; font-size: 14px; font-weight: 900; }
 .box.on { background: var(--ink); color: #fff; }
-input[type=email], input[type=text], textarea { width: 100%; border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+input[type=email], input[type=text], input:not([type]), textarea { width: 100%; border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
 textarea { resize: vertical; line-height: 1.45; font-size: 15px; background: var(--bg); }
 .segs { display: flex; gap: 4px; } .segs i { flex: 1; height: 4px; border-radius: 4px; background: var(--soft); } .segs i.on { background: var(--ink); }
 .goals { background: var(--ink); color: #fff; border-radius: 24px; padding: 18px; }

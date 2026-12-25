@@ -95,6 +95,15 @@ function Login() {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [wait, setWait] = useState(0)
+  const [code, setCode] = useState('')
+  const [codeErr, setCodeErr] = useState('')
+  const [checking, setChecking] = useState(false)
+  const verify = async (e) => {
+    e.preventDefault(); if (checking) return; setChecking(true); setCodeErr('')
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'email' })
+    setChecking(false)
+    if (error) setCodeErr('Der Code stimmt nicht oder ist abgelaufen. Fordere sonst einen neuen an.')
+  }
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(w => w - 1), 1000); return () => clearTimeout(t) }, [wait])
   const send = async (e) => {
     e.preventDefault(); if (busy || wait > 0) return; setBusy(true); setErr('')
@@ -116,10 +125,16 @@ function Login() {
             <button className="pill press" disabled={busy || wait > 0} style={{ height: 54 }}>{busy ? 'Mail ist unterwegs …' : wait > 0 ? `Neuer Versuch in ${wait} s` : 'Anmelde-Link schicken'}</button>
           </form>
         ) : (
-          <div className="card stack" style={{ gap: 8 }}>
+          <div className="card stack" style={{ gap: 10 }}>
             <div style={{ fontSize: 20, fontWeight: 900 }}>Schau in dein Postfach ✉</div>
-            <p>Wir haben dir einen Anmelde-Link an <b>{email}</b> geschickt. Tipp auf den Link in der E-Mail, dann bist du drin. Schau auch im Spam-Ordner nach.</p>
-            <button className="pill ghost sm press" onClick={() => setSent(false)}>Andere E-Mail-Adresse</button>
+            <p>Wir haben dir eine E-Mail an <b>{email}</b> geschickt. Tipp auf den Link darin, dann bist du drin. Schau auch im Spam-Ordner nach.</p>
+            <form className="stack" style={{ gap: 8 }} onSubmit={verify}>
+              <p style={{ fontSize: 14 }}>Oder gib hier den Code aus der E-Mail ein:</p>
+              <input inputMode="numeric" autoComplete="one-time-code" placeholder="123456" maxLength={8} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} style={{ letterSpacing: 6, fontSize: 22, textAlign: 'center' }} />
+              {codeErr && <div style={{ color: '#b3261e', fontSize: 14 }}>{codeErr}</div>}
+              <button className="pill press" disabled={code.length < 6 || checking} style={{ height: 50 }}>{checking ? 'Wird geprüft …' : 'Mit Code anmelden'}</button>
+            </form>
+            <button className="pill ghost sm press" onClick={() => { setSent(false); setCode(''); setCodeErr('') }}>Andere E-Mail-Adresse</button>
           </div>
         )}
         <p className="muted" style={{ fontSize: 13, textAlign: 'center' }}>Noch keine Schulung? <a href="https://lamidibeauty.de" target="_blank" rel="noopener">Zum LAMIDI Shop</a></p>
@@ -459,6 +474,57 @@ function GrantForm() {
   )
 }
 
+function Students() {
+  const [rows, setRows] = useState(null)
+  const [q, setQ] = useState('')
+  const [f, setF] = useState('alle')
+  useEffect(() => { supabase.rpc('admin_students').then(({ data }) => setRows(data || [])) }, [])
+  const total = id => allChapters(COURSES.find(c => c.id === id) || COURSES[0]).length
+  const d = x => x ? new Date(x).toLocaleDateString('de-DE') : '–'
+  const days = x => Math.ceil((new Date(x) - Date.now()) / 864e5)
+  const list = (rows || []).filter(r => {
+    const t = (r.email + ' ' + (r.full_name || '')).toLowerCase()
+    if (q && !t.includes(q.toLowerCase())) return false
+    if (f === 'aktiv') return r.status === 'aktiv' && days(r.expires_at) > 0
+    if (f === 'nicht angemeldet') return r.status !== 'aktiv'
+    if (f === 'läuft bald ab') return days(r.expires_at) > 0 && days(r.expires_at) <= 30
+    if (f === 'abgelaufen') return days(r.expires_at) <= 0
+    return true
+  }).sort((a, b) => new Date(a.expires_at) - new Date(b.expires_at))
+  const people = new Set((rows || []).map(r => r.email.toLowerCase())).size
+  const active = new Set((rows || []).filter(r => r.status === 'aktiv').map(r => r.email.toLowerCase())).size
+  return (
+    <div className="stack" style={{ gap: 12 }}>
+      <h1>Schülerinnen</h1>
+      {rows === null ? <div className="muted">Lädt …</div> : <>
+        <p className="muted">{people} Schülerinnen, davon {active} schon in der neuen Academy angemeldet.</p>
+        <input placeholder="Name oder E-Mail suchen" value={q} onChange={e => setQ(e.target.value)} />
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {['alle', 'aktiv', 'nicht angemeldet', 'läuft bald ab', 'abgelaufen'].map(k => <button key={k} className={'pill sm press' + (f === k ? '' : ' ghost')} onClick={() => setF(k)}>{k}</button>)}
+        </div>
+        {!list.length && <p className="muted">Keine Einträge.</p>}
+        {list.map((r, i) => {
+          const pct = Math.min(100, Math.round(100 * r.done / total(r.course_id))), left = days(r.expires_at)
+          return (
+            <div key={i} className="card stack" style={{ gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <b style={{ wordBreak: 'break-all' }}>{r.full_name || r.email}</b>
+                <span className="eyebrow">{r.course_id === 'aquafacial' ? 'Aquafacial' : 'Microneedling'}</span>
+              </div>
+              {r.full_name && <div className="muted" style={{ fontSize: 13, wordBreak: 'break-all' }}>{r.email}</div>}
+              {r.status === 'aktiv' ? <>
+                <div style={{ height: 6, background: '#e6e3df', borderRadius: 3 }}><div style={{ width: pct + '%', height: 6, background: '#161616', borderRadius: 3 }} /></div>
+                <div style={{ fontSize: 13 }}>{pct} % ({r.done} von {total(r.course_id)} Kapiteln) · zuletzt aktiv {d(r.last_activity || r.last_login)}</div>
+              </> : <div style={{ fontSize: 13 }} className="muted">Hat sich in der neuen Academy noch nicht angemeldet.</div>}
+              <div style={{ fontSize: 13, color: left <= 0 ? '#b3261e' : left <= 30 ? '#8a5a00' : undefined }}>Zugang bis {d(r.expires_at)}{left <= 0 ? ' (abgelaufen)' : left <= 30 ? ` (noch ${left} Tage)` : ''}</div>
+            </div>
+          )
+        })}
+      </>}
+    </div>
+  )
+}
+
 function Admin({ go }) {
   const [qs, setQs] = useState(null)
   const [ans, setAns] = useState({})
@@ -468,6 +534,7 @@ function Admin({ go }) {
   return (
     <div className="stack rise" style={{ gap: 16 }}>
       <button className="pill ghost sm press" style={{ alignSelf: 'flex-start' }} onClick={() => go('/')}>‹ Kurse</button>
+      <Students />
       <GrantForm />
       <h1>Fragen</h1>
       {qs === null && <div className="muted">Lädt …</div>}
